@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Spells Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: white; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #2d5a2d; }
+        .error { background: #5a2d2d; }
+        .info { background: #2d2d5a; }
+        button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+        #output { border: 1px solid #555; padding: 10px; height: 200px; overflow-y: auto; background: #000; }
+    </style>
+</head>
+<body>
+    <h1>🎤 Voice-Activated Spells Test</h1>
+    
+    <div class="status info">
+        <strong>Instructions:</strong>
+        <ol>
+            <li>Make sure your Spigot server is running with both plugins</li>
+            <li>Click "Test Voice Recognition" to start</li>
+            <li>Say "fireball", "safe descent", or "great wall"</li>
+            <li>Check the output and server logs</li>
+        </ol>
+    </div>
+
+    <button onclick="testVoiceRecognition()">🎤 Test Voice Recognition</button>
+    <button onclick="testServerConnection()">🔗 Test Server Connection</button>
+    <button onclick="testSpellCast('fireball')">🔥 Test Fireball</button>
+    <button onclick="clearOutput()">🗑️ Clear Output</button>
+
+    <h3>Output:</h3>
+    <div id="output"></div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff6b6b' : type === 'success' ? '#51cf66' : '#74c0fc';
+            output.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+
+        function testVoiceRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                log('❌ Speech Recognition not supported in this browser', 'error');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                log('🎤 Voice recognition started - say "fireball", "safe descent", or "great wall"', 'success');
+            };
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+                
+                if (finalTranscript) {
+                    const text = finalTranscript.toLowerCase().trim();
+                    log(`🗣️ Heard: "${text}"`);
+                    
+                    // Check for spell keywords
+                    if (text.includes('fireball') || text.includes('fire ball')) {
+                        log('�� Detected FIREBALL spell!', 'success');
+                        testSpellCast('fireball');
+                    } else if (text.includes('safe descent') || text.includes('feather fall')) {
+                        log('🪶 Detected SAFE DESCENT spell!', 'success');
+                        testSpellCast('safedescent');
+                    } else if (text.includes('great wall') || text.includes('wall')) {
+                        log('🧱 Detected GREAT WALL spell!', 'success');
+                        testSpellCast('greatwall');
+                    }
+                }
+            };
+
+            recognition.onerror = (event) => {
+                log(`❌ Speech recognition error: ${event.error}`, 'error');
+            };
+
+            recognition.onend = () => {
+                if (isListening) {
+                    log('🔄 Restarting voice recognition...');
+                    setTimeout(() => recognition.start(), 100);
+                }
+            };
+
+            recognition.start();
+        }
+
+        async function testServerConnection() {
+            try {
+                log('🔗 Testing server connection...');
+                
+                // Test voice addon endpoints
+                const response = await fetch('http://localhost:8080/voice/token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        uuid: 'test-player-' + Math.random().toString(36).substr(2, 9),
+                        timestamp: Date.now()
+                    })
+                });
+                
+                if (response.ok) {
+                    log('✅ Server connection successful!', 'success');
+                    const data = await response.text();
+                    log(`📝 Server response: ${data.substring(0, 50)}...`);
+                } else {
+                    log(`❌ Server connection failed: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Server connection error: ${error.message}`, 'error');
+                log('💡 Make sure your Spigot server is running on localhost:25565', 'info');
+            }
+        }
+
+        async function testSpellCast(spellName) {
+            try {
+                log(`🔮 Testing ${spellName} spell cast...`);
+                
+                // Get token first
+                const tokenResponse = await fetch('http://localhost:8080/voice/token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        uuid: 'test-player-' + Math.random().toString(36).substr(2, 9),
+                        timestamp: Date.now()
+                    })
+                });
+                
+                if (!tokenResponse.ok) {
+                    log(`❌ Failed to get token: ${tokenResponse.status}`, 'error');
+                    return;
+                }
+                
+                const token = await tokenResponse.text();
+                log('🎟️ Got authentication token');
+                
+                // Send spell intent
+                const intentResponse = await fetch('http://localhost:8080/voice/intent', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        spell: spellName,
+                        timestamp: Date.now()
+                    })
+                });
+                
+                if (intentResponse.ok) {
+                    log(`✅ ${spellName} spell cast successfully!`, 'success');
+                    log('🎮 Check your Minecraft server for the spell effect!');
+                } else {
+                    log(`❌ Spell cast failed: ${intentResponse.status}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Spell cast error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-start info
+        log('🎯 Voice Spells Test Page Ready');
+        log('📋 Make sure your Spigot server is running, then click "Test Voice Recognition"');
+    </script>
+</body>
+</html>
