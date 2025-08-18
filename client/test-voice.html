@@ -20,7 +20,7 @@
         <ol>
             <li>Make sure your Spigot server is running with both plugins</li>
             <li>Click "Test Voice Recognition" to start</li>
-            <li>Say "fireball", "safe descent", or "great wall"</li>
+            <li>Say "fireball", "safe descent", "great wall", "back off", "arcane missile", or "freeze"</li>
             <li>Check the output and server logs</li>
         </ol>
     </div>
@@ -28,6 +28,9 @@
     <button onclick="testVoiceRecognition()">🎤 Test Voice Recognition</button>
     <button onclick="testServerConnection()">🔗 Test Server Connection</button>
     <button onclick="testSpellCast('fireball')">🔥 Test Fireball</button>
+    <button onclick="testSpellCast('backoff')">💨 Test Back Off</button>
+    <button onclick="testSpellCast('arcanemissile')">🎯 Test Arcane Missile</button>
+    <button onclick="testSpellCast('freeze')">❄️ Test Freeze</button>
     <button onclick="clearOutput()">🗑️ Clear Output</button>
 
     <h3>Output:</h3>
@@ -63,7 +66,7 @@
 
             recognition.onstart = () => {
                 isListening = true;
-                log('🎤 Voice recognition started - say "fireball", "safe descent", or "great wall"', 'success');
+                log('🎤 Voice recognition started - say "fireball", "safe descent", "great wall", "back off", "arcane missile", or "freeze"', 'success');
             };
 
             recognition.onresult = (event) => {
@@ -79,15 +82,24 @@
                     log(`🗣️ Heard: "${text}"`);
                     
                     // Check for spell keywords
-                    if (text.includes('fireball') || text.includes('fire ball')) {
-                        log('�� Detected FIREBALL spell!', 'success');
+                    if (text.includes('fireball')) {
+                        log('🔥 Detected FIREBALL spell!', 'success');
                         testSpellCast('fireball');
-                    } else if (text.includes('safe descent') || text.includes('feather fall')) {
+                    } else if (text.includes('safe descent')) {
                         log('🪶 Detected SAFE DESCENT spell!', 'success');
                         testSpellCast('safedescent');
-                    } else if (text.includes('great wall') || text.includes('wall')) {
+                    } else if (text.includes('great wall')) {
                         log('🧱 Detected GREAT WALL spell!', 'success');
                         testSpellCast('greatwall');
+                    } else if (text.includes('back off')) {
+                        log('💨 Detected BACK OFF spell!', 'success');
+                        testSpellCast('backoff');
+                    } else if (text.includes('arcane missile')) {
+                        log('🎯 Detected ARCANE MISSILE spell!', 'success');
+                        testSpellCast('arcanemissile');
+                    } else if (text.includes('freeze')) {
+                        log('❄️ Detected FREEZE spell!', 'success');
+                        testSpellCast('freeze');
                     }
                 }
             };

@@ -3,8 +3,11 @@
 
 export const VOICE_SPELLS = {
   fireball: { id: 'fireball', keywords: ['fireball'] },
-  safedescent: { id: 'safedescent', keywords: ['safe descent', 'feather fall'] },
-  greatwall: { id: 'greatwall', keywords: ['great wall', 'raise wall', 'stone wall'] },
+  safedescent: { id: 'safedescent', keywords: ['safe descent'] },
+  greatwall: { id: 'greatwall', keywords: ['great wall'] },
+  backoff: { id: 'backoff', keywords: ['back off'] },
+  arcanemissile: { id: 'arcanemissile', keywords: ['arcane missile'] },
+  freeze: { id: 'freeze', keywords: ['freeze'] },
 };
 
 // Replace with your actual endpoints
